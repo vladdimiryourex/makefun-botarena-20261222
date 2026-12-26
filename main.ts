@@ -9,7 +9,8 @@
 // directory always produces byte-identical dossier bytes.
 //
 // It also runs the shipped engine headlessly as a self-check: the cover
-// duel, the full 132-duel league and a determinism double-run, printing
+// duel, the full 552-duel league, the championship season layer and a
+// determinism double-run, printing
 // the real numbers the game's census strip shows.
 //
 // Run locally with:
@@ -44,19 +45,23 @@ async function selfCheck(): Promise<void> {
   try {
     await import('./game/src/bots.js');
     await import('./game/src/engine.js');
+    await import('./game/src/season.js');
     const g = globalThis as Record<string, any>;
     const bots = g.BotArenaBots;
     const engine = g.BotArenaEngine;
-    const census = engine.census();
+    const season = g.BotArenaSeason;
+    const census = season.census();
     log(
       `census: ${census.bots} bots, ${census.pairings} pairings, ` +
         `${census.leagueDuels} league duels, ${census.leagueOrders} league orders, ` +
-        `${census.ordersPerDuel} orders x 2 legs, ${census.capacity} capacity, ${census.screens} screens`,
+        `${census.circuits} circuits (${census.circuitDuels} circuit duels), ` +
+        `${census.divisions} divisions, ${census.playoffBots}-bot playoff (${census.playoffMatches} matches), ` +
+        `${census.screens} screens`,
     );
-    const cover1 = engine.runDuel(bots.botById('taktik'), bots.botById('marge'), '777');
-    const cover2 = engine.runDuel(bots.botById('taktik'), bots.botById('marge'), '777');
+    const cover1 = engine.runDuel(bots.botById('vault'), bots.botById('oracle'), '116');
+    const cover2 = engine.runDuel(bots.botById('vault'), bots.botById('oracle'), '116');
     log(
-      `cover duel TAKTIK vs MARGE ROYALE seed 777: ${cover1.totals.A}-${cover1.totals.B}, ` +
+      `cover duel VAULT-24 vs ORBITAL ORACLE seed 116: ${cover1.totals.A}-${cover1.totals.B}, ` +
         `log hash ${cover1.hash}, deterministic double-run ${JSON.stringify(cover1) === JSON.stringify(cover2) ? 'identical' : 'MISMATCH'}`,
     );
     const league = engine.runLeague('20261222');
@@ -65,13 +70,20 @@ async function selfCheck(): Promise<void> {
       `league seed 20261222: ${league.duels} duels, ${league.orders} orders, ` +
         `champion ${top.bot.name} with ${top.points} pts (avg ${top.avgScore.toFixed(1)})`,
     );
+    const circuits = season.runCircuits('20261222', league.rows);
+    const playoff = season.runPlayoff('20261222', league.rows);
+    const elo = season.eloRatings(league);
+    log(
+      `season: circuit champions ${circuits.map((c: any) => c.champion.name).join(' / ')}, ` +
+        `playoff champion ${playoff.champion.name}, top Elo ${elo[0].bot.name} ${elo[0].rating}`,
+    );
     const cmp = engine.compareVersions(
-      bots.botById('sprint'),
       bots.botById('taktik'),
-      [bots.botById('marge'), bots.botById('vex'), bots.botById('vault')],
+      bots.botById('oracle'),
+      [bots.botById('night'), bots.botById('vault'), bots.botById('viper')],
       ['101', '202', '303'],
     );
-    log(`version lab SPRINT-9 -> TAKTIK: diff ${cmp.totalDiff > 0 ? '+' : ''}${cmp.totalDiff} pts, ${cmp.changedCount} orders changed`);
+    log(`version lab TAKTIK -> ORBITAL ORACLE: diff ${cmp.totalDiff > 0 ? '+' : ''}${cmp.totalDiff} pts, ${cmp.changedCount} orders changed`);
   } catch (err) {
     warn('self-check skipped:', err instanceof Error ? err.message : String(err));
   }

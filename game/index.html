@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BotArena — Replayable Sealed-Bid Duel Arena</title>
-<meta name="description" content="Twelve deterministic bots duel over 30 sealed-bid delivery orders, twice with seats swapped. Every duel replays from its seed, hash-verified.">
+<meta name="description" content="Twenty-four deterministic bots, 552 league duels, six arena circuits and a 16-bot playoff. Every duel replays from its seed, hash-verified.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -14,15 +14,16 @@
       <div class="brand-mark" aria-hidden="true"><span></span><span></span></div>
       <div>
         <div class="brand-name">BOT<span>ARENA</span></div>
-        <div class="brand-sub">SEALED-BID DUELS · REPLAYABLE BY SEED</div>
+        <div class="brand-sub">SEALED-BID · HASH REPLAY</div>
       </div>
     </div>
     <nav id="tabs" aria-label="Screens">
       <button data-screen="arena" class="tab active">⚔ Arena</button>
       <button data-screen="replay" class="tab">⏪ Replay</button>
       <button data-screen="league" class="tab">🏆 Leaderboard</button>
+      <button data-screen="season" class="tab">👑 Season</button>
       <button data-screen="compare" class="tab">⚖ Version Lab</button>
-      <button data-screen="bots" class="tab">🤖 12 Bots</button>
+      <button data-screen="bots" class="tab">🤖 24 Bots</button>
       <button data-screen="dev" class="tab">&lt;/&gt; Developer</button>
     </nav>
     <div id="seed-pill" title="Current duel seed and duel-log hash">SEED <b id="pill-seed">777</b> · LOG <b id="pill-hash">—</b></div>
@@ -35,11 +36,22 @@
     <section id="screen-arena" class="screen active">
       <div id="scorebug"></div>
       <div id="stage">
+        <div class="stands" aria-hidden="true"></div>
+        <div class="beam beam-l" aria-hidden="true"></div>
+        <div class="beam beam-r" aria-hidden="true"></div>
+        <div class="beam beam-c" aria-hidden="true"></div>
+        <div class="hangar-sign sign-l" aria-hidden="true">★ SEALED-BID</div>
+        <div class="hangar-sign sign-r" aria-hidden="true">CHAMPIONSHIP ★</div>
+        <div class="tower tower-l" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="tower tower-r" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         <div class="spot spot-l"></div><div class="spot spot-r"></div>
+        <div class="crate-stack crate-l" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="crate-stack crate-r" aria-hidden="true"><span></span><span></span><span></span></div>
         <div class="fighter" id="fighter-a"></div>
         <div id="order-card"></div>
         <div class="fighter" id="fighter-b"></div>
         <div class="floor"></div>
+        <div class="conveyor" aria-hidden="true"></div>
       </div>
       <div id="arena-bottom">
         <div class="panel" id="arena-controls">
@@ -119,6 +131,29 @@
       </div>
     </section>
 
+    <!-- ================= SEASON ================= -->
+    <section id="screen-season" class="screen">
+      <div class="screen-head">
+        <h2>👑 Championship Season — circuits, divisions, playoff</h2>
+        <div class="head-controls">
+          <label>Season seed <input id="sn-seed" value="20261222" size="11"></label>
+          <button id="sn-run" class="btn primary">Run season</button>
+        </div>
+      </div>
+      <div id="season-stats"></div>
+      <div id="season-grid">
+        <div class="panel" id="circuits-wrap"></div>
+        <div id="season-side">
+          <div class="panel" id="divisions-wrap"></div>
+          <div class="panel" id="elo-wrap"></div>
+        </div>
+      </div>
+      <div id="season-bottom">
+        <div class="panel" id="playoff-wrap"></div>
+        <div class="panel" id="awards-wrap"></div>
+      </div>
+    </section>
+
     <!-- ================= VERSION LAB ================= -->
     <section id="screen-compare" class="screen">
       <div class="screen-head">
@@ -143,7 +178,7 @@
     <!-- ================= BOTS ================= -->
     <section id="screen-bots" class="screen">
       <div class="screen-head">
-        <h2>🤖 The twelve — deterministic strategies, visible profiles</h2>
+        <h2>🤖 The twenty-four — deterministic strategies, visible profiles</h2>
         <div class="head-controls"><span class="status-line">Click a card to load it into the Arena as Bot A.</span></div>
       </div>
       <div id="bot-grid"></div>
@@ -205,6 +240,7 @@
 </div>
 <script src="src/bots.js"></script>
 <script src="src/engine.js"></script>
+<script src="src/season.js"></script>
 <script src="src/app.js"></script>
 </body>
 </html>

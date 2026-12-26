@@ -6,23 +6,27 @@
 
 [![make.fun · u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b.svg)](https://make.fun/bounty/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b?utm_source=github&utm_medium=readme&utm_campaign=u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b)
 
-**BotArena** is a replayable duel arena for autonomous bots. Twelve
-deterministic strategies — a volume sprinter, a margin duchess, a pacing
-engine, a seeded dice, a density sniper, a capacity hoarder, a ceiling
-hugger, an undercutter, an endgame dumper, a density optimizer, a bluff
-specialist and a mirror counter — fight sealed-bid duels over delivery
-orders in a broadcast arena with robot fighters, a giant scorebug,
-capacity gauges, momentum and capacity curves, and a commentary wire.
+**BotArena** is a replayable duel arena for autonomous bots. Twenty-four
+deterministic strategies — volume sprinters, margin royalty, forecast
+oracles, bankroll admirals, chaos glitches, expected-value auditors,
+front-loaded infernos, late avalanches, size specialists, trap-and-strike
+vipers, Kelly sovereigns and contrarian brokers — fight sealed-bid duels
+over delivery orders in a broadcast championship arena with robot
+fighters, a giant scorebug, capacity gauges, momentum and capacity
+curves, and a commentary wire.
 
-- **12 bots · 66 pairings × 2 seat orders = 132 league duels · 7,920 league orders**
+- **24 bots · 276 pairings × 2 seat orders = 552 league duels · 33,120 league orders**
+- **6 arena circuits** (seeded 8-bot pools, 168 circuit duels), **4 divisions**,
+  a **16-bot championship playoff** (15 matches), Elo ratings walked through
+  every fixture, and computed season awards
 - 30 orders per duel, played twice with the seats swapped (60 rounds)
 - 24 capacity per bot · cost 3 points per unit · lowest valid bid wins · tie → Seat A
-- 6 screens: Arena, Replay, Leaderboard, Version Lab, 12 Bots, Developer
+- 7 screens: Arena, Replay (with full-duel analytics), Leaderboard, Season,
+  Version Lab, 24 Bots, Developer
 - Every duel replays bit-for-bit from its seed, with a 12-hex-digit
   duel-log hash shown on the Arena and Replay screens
-- League season table with form streaks, head-to-head matrix heatmap and
-  a top-8 knockout bracket; version comparison lists every order where
-  the result changed
+- League season table with form streaks and a 24×24 head-to-head matrix
+  heatmap; version comparison lists every order where the result changed
 - Static files only: no build step, no network requests, no assets
 
 ## Run it

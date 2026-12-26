@@ -258,7 +258,7 @@
   }
 
   // ---- league: round-robin, each pair in both seat orders ---------------------
-  // 12 bots -> 66 pairings x 2 seat orders = 132 duels, 7,920 orders.
+  // 24 bots -> 276 pairings x 2 seat orders = 552 duels, 33,120 orders.
   // League points: 3 per win, 1 per draw. Fixture seeds derive from the
   // season seed, so the whole table replays from one number.
   function runLeague(seed, bots) {
@@ -381,7 +381,7 @@
       ordersPerDuel: RULES.ordersPerDuel,
       roundsPerDuel: RULES.ordersPerDuel * RULES.legs,
       capacity: RULES.startCapacity,
-      screens: 6
+      screens: 7
     };
   }
 

@@ -1,4 +1,4 @@
-// BotArena — the twelve built-in bots.
+// BotArena — the twenty-four built-in bots (v3 championship roster).
 //
 // Every bot is a plain function: it receives the visible state of one
 // order and returns an integer bid, or null to pass. The state is exactly
@@ -266,6 +266,207 @@
           base = state.order.ceiling;                // rival cannot carry: full price
         }
         return legal(state, base, 1);
+      }
+    }
+    ,
+    {
+      id: 'oracle', name: 'ORBITAL ORACLE', title: 'The Forecast Engine',
+      archetype: 'Forecast reserve', color: '#38bdf8', color2: '#1e3a8a',
+      motto: 'I reserve hull for the orders still in orbit.',
+      strategy: 'Prices every order against the expected density of the orders still to come: ' +
+        'only spends early capacity on above-forecast value, then releases the reserve as the leg closes.',
+      stats: { aggression: 52, margin: 82, patience: 91, adaptivity: 76 },
+      robot: { antenna: 'halo', eyes: 'cyclops', emblem: 'orbit' },
+      bid: function (state) {
+        var d = density(state), left = state.ordersLeft;
+        var reserve = Math.min(state.capacityLeft, Math.ceil(left * 0.72));
+        var forecast = 1.55 + (state.capacityLeft / 24) * 0.35;
+        if (left > 8 && d < forecast && state.capacityLeft <= reserve) return null;
+        var share = d >= 2.15 ? 0.34 : d >= 1.55 ? 0.52 : 0.72;
+        if (left <= 5) share = 0.28;
+        return legal(state, state.cost + Math.max(1, Math.round((state.order.ceiling - state.cost) * share)), 1);
+      }
+    },
+    {
+      id: 'compound', name: 'CAPTAIN COMPOUND', title: 'The Bankroll Admiral',
+      archetype: 'Bankroll pacing', color: '#34d399', color2: '#065f46',
+      motto: 'Small edges, compounded sixty times.',
+      strategy: 'Targets a fixed profit-per-unit that rises when behind and falls when protecting a lead, ' +
+        'so the score gap — not the last order — sets the price.',
+      stats: { aggression: 64, margin: 74, patience: 68, adaptivity: 83 },
+      robot: { antenna: 'dish', eyes: 'visor', emblem: 'coin' },
+      bid: function (state) {
+        var gap = state.opponentScore - state.score;
+        var perUnit = 1.05 + Math.max(-0.35, Math.min(0.75, gap * 0.035));
+        if (state.ordersLeft <= 6 && gap > 0) perUnit -= 0.3;
+        if (density(state) < perUnit * 0.72) return null;
+        return legal(state, state.cost + Math.max(1, Math.round(perUnit * state.order.size)), 1);
+      }
+    },
+    {
+      id: 'glitch', name: 'GLITCH-404', title: 'The Seeded Anomaly',
+      archetype: 'Chaos bands', color: '#a3e635', color2: '#365314',
+      motto: 'My pattern is that there is no pattern. Seeded, though.',
+      strategy: 'Cycles through five seeded bidding bands — snipe, fair, premium, bluff-pass, all-in — ' +
+        'so rivals cannot model it, while the seed keeps every glitch replayable.',
+      stats: { aggression: 88, margin: 41, patience: 22, adaptivity: 57 },
+      robot: { antenna: 'spike', eyes: 'shades', emblem: 'bolt' },
+      bid: function (state) {
+        var band = Math.floor(state.random * 5);
+        var head = state.order.ceiling - state.cost;
+        if (band === 3 && density(state) < 1.9) return null;
+        var share = [0.22, 0.48, 0.74, 0.3, 0.12][band];
+        return legal(state, state.cost + Math.max(1, Math.round(head * share)), 1);
+      }
+    },
+    {
+      id: 'ledger', name: 'IRON LEDGER', title: 'The Expected-Value Auditor',
+      archetype: 'Expected value', color: '#fbbf24', color2: '#92400e',
+      motto: 'Every bid is audited before it is sealed.',
+      strategy: 'Estimates win probability from the rival\u2019s revealed bid margins and only bids when ' +
+        'expected profit per capacity unit clears a hard audit threshold.',
+      stats: { aggression: 47, margin: 88, patience: 85, adaptivity: 71 },
+      robot: { antenna: 'ears', eyes: 'twin', emblem: 'scale' },
+      bid: function (state) {
+        var seen = oppBids(state), rivalMargin = 1.25;
+        if (seen.length) {
+          var sum = 0;
+          seen.forEach(function (h) { sum += (h.oppBid - 3 * h.size) / h.size; });
+          rivalMargin = sum / seen.length;
+        }
+        var mine = Math.max(0.55, rivalMargin - 0.18);
+        if (density(state) < mine + 0.45) return null;
+        return legal(state, state.cost + Math.max(1, Math.round(mine * state.order.size)), 1);
+      }
+    },
+    {
+      id: 'flare', name: 'SOLAR FLARE', title: 'The Early Inferno',
+      archetype: 'Front-loaded burst', color: '#fb7185', color2: '#881337',
+      motto: 'Win the leg before the rival wakes up.',
+      strategy: 'Attacks the first third of every leg at sniper prices to build a score wall, ' +
+        'then switches to premium harvesting with whatever hull remains.',
+      stats: { aggression: 96, margin: 38, patience: 18, adaptivity: 49 },
+      robot: { antenna: 'spike', eyes: 'visor', emblem: 'flame' },
+      bid: function (state) {
+        var phase = state.orderIndex / 30;
+        var share = phase < 0.34 ? 0.2 : phase < 0.7 ? 0.5 : 0.78;
+        if (phase >= 0.7 && density(state) < 1.35) return null;
+        return legal(state, state.cost + Math.max(1, Math.round((state.order.ceiling - state.cost) * share)), 1);
+      }
+    },
+    {
+      id: 'freeze', name: 'DEEP FREEZE', title: 'The Late Avalanche',
+      archetype: 'Endgame avalanche', color: '#7dd3fc', color2: '#0c4a6e',
+      motto: 'I am quiet until the ice breaks.',
+      strategy: 'Passes almost everything early, hoards all 24 capacity, then avalanches the final ' +
+        'orders at prices no depleted rival can match.',
+      stats: { aggression: 58, margin: 66, patience: 99, adaptivity: 44 },
+      robot: { antenna: 'halo', eyes: 'twin', emblem: 'snow' },
+      bid: function (state) {
+        if (state.orderIndex < 17 && density(state) < 2.45) return null;
+        if (state.orderIndex < 22 && density(state) < 1.75) return null;
+        var share = state.ordersLeft <= 5 ? 0.16 : 0.34;
+        return legal(state, state.cost + Math.max(1, Math.round((state.order.ceiling - state.cost) * share)), 1);
+      }
+    },
+    {
+      id: 'pulse', name: 'TWIN PULSE', title: 'The Alternating Heartbeat',
+      archetype: 'Alternating tempo', color: '#f472b6', color2: '#831843',
+      motto: 'One heartbeat for price, one for pressure.',
+      strategy: 'Alternates margin beats and pressure beats, and flips the rhythm whenever the rival ' +
+        'wins two in a row, breaking every timing read.',
+      stats: { aggression: 73, margin: 63, patience: 51, adaptivity: 88 },
+      robot: { antenna: 'ears', eyes: 'cyclops', emblem: 'wave' },
+      bid: function (state) {
+        var pressure = (state.orderIndex % 2 === 0) !== (oppWins(state, 2) >= 2);
+        var share = pressure ? 0.26 : 0.66;
+        if (!pressure && density(state) < 1.15) return null;
+        return legal(state, state.cost + Math.max(1, Math.round((state.order.ceiling - state.cost) * share)), 1);
+      }
+    },
+    {
+      id: 'harbor', name: 'HARBOR MASTER', title: 'The Small-Order Sovereign',
+      archetype: 'Small-order specialist', color: '#2dd4bf', color2: '#134e4a',
+      motto: 'Every small crate docks in my harbor.',
+      strategy: 'Dominates 1–2 unit orders at near-cost prices and refuses heavy cargo, ' +
+        'turning capacity efficiency into a relentless drip of profit.',
+      stats: { aggression: 81, margin: 57, patience: 62, adaptivity: 39 },
+      robot: { antenna: 'dish', eyes: 'twin', emblem: 'anchor' },
+      bid: function (state) {
+        if (state.order.size >= 4 && density(state) < 2.2) return null;
+        var share = state.order.size <= 2 ? 0.18 : 0.55;
+        return legal(state, state.cost + Math.max(1, Math.round((state.order.ceiling - state.cost) * share)), 1);
+      }
+    },
+    {
+      id: 'titan', name: 'TITAN CRANE', title: 'The Heavy-Lift Monarch',
+      archetype: 'Heavy-order specialist', color: '#facc15', color2: '#713f12',
+      motto: 'Bring me the five-unit monsters.',
+      strategy: 'Ignores light cargo and reserves its hull for 4–5 unit orders, where one win ' +
+        'swings the leg and rivals rarely have capacity left to answer.',
+      stats: { aggression: 69, margin: 71, patience: 78, adaptivity: 36 },
+      robot: { antenna: 'spike', eyes: 'visor', emblem: 'crown' },
+      bid: function (state) {
+        if (state.order.size <= 2 && density(state) < 2.35) return null;
+        var share = state.order.size >= 4 ? 0.24 : 0.58;
+        return legal(state, state.cost + Math.max(1, Math.round((state.order.ceiling - state.cost) * share)), 1);
+      }
+    },
+    {
+      id: 'viper', name: 'VELVET VIPER', title: 'The Patient Assassin',
+      archetype: 'Trap & strike', color: '#c084fc', color2: '#581c87',
+      motto: 'I let you feel safe. Then I strike.',
+      strategy: 'Bids soft while the rival passes or overpays, then strikes one point under the ' +
+        'rival\u2019s last winning margin the moment a rich order appears.',
+      stats: { aggression: 84, margin: 69, patience: 73, adaptivity: 92 },
+      robot: { antenna: 'ears', eyes: 'shades', emblem: 'mask' },
+      bid: function (state) {
+        var seen = oppBids(state);
+        var lastOppPass = state.history.length && state.history[state.history.length - 1].oppBid == null;
+        if (density(state) >= 1.85 && seen.length) {
+          var last = seen[seen.length - 1];
+          var strike = state.cost + Math.max(1, Math.round(((last.oppBid - 3 * last.size) / last.size) * state.order.size) - 1);
+          return legal(state, strike, 1);
+        }
+        if (lastOppPass) return legal(state, state.order.ceiling, 1);
+        if (density(state) < 1.25) return null;
+        return legal(state, state.cost + Math.max(1, Math.round((state.order.ceiling - state.cost) * 0.62)), 1);
+      }
+    },
+    {
+      id: 'quant', name: 'QUANT QUEEN', title: 'The Kelly Sovereign',
+      archetype: 'Kelly sizing', color: '#fda4af', color2: '#9f1239',
+      motto: 'Size the bid like the crown depends on it. It does.',
+      strategy: 'Kelly-style sizing: stakes capacity in proportion to its estimated edge over the ' +
+        'rival\u2019s revealed pricing, scaling aggression with the edge itself.',
+      stats: { aggression: 77, margin: 79, patience: 59, adaptivity: 95 },
+      robot: { antenna: 'halo', eyes: 'shades', emblem: 'crown' },
+      bid: function (state) {
+        var seen = oppBids(state), edge = 0.35;
+        if (seen.length) {
+          var wins = seen.filter(function (h) { return h.winner === 'opp'; }).length;
+          edge = Math.max(0.08, Math.min(0.85, 0.62 - wins / seen.length * 0.55 + density(state) * 0.12));
+        }
+        if (density(state) < 0.85 + edge * 0.5) return null;
+        var share = Math.max(0.14, 0.72 - edge * 0.62);
+        return legal(state, state.cost + Math.max(1, Math.round((state.order.ceiling - state.cost) * share)), 1);
+      }
+    },
+    {
+      id: 'night', name: 'NIGHT MARKET', title: 'The Contrarian Broker',
+      archetype: 'Contrarian value', color: '#818cf8', color2: '#312e81',
+      motto: 'When the arena zigs, I invoice the zag.',
+      strategy: 'Buys the orders everyone else passes and passes the glamorous ones, ' +
+        'harvesting uncontested ceilings at full price in the dark.',
+      stats: { aggression: 61, margin: 84, patience: 80, adaptivity: 67 },
+      robot: { antenna: 'dish', eyes: 'cyclops', emblem: 'bell' },
+      bid: function (state) {
+        var d = density(state);
+        var last = state.history[state.history.length - 1];
+        if (last && last.oppBid == null) return legal(state, state.order.ceiling, 1);
+        if (d >= 2.3) return null;
+        var share = d < 1.15 ? 0.82 : 0.55;
+        return legal(state, state.cost + Math.max(1, Math.round((state.order.ceiling - state.cost) * share)), 1);
       }
     }
   ];

@@ -4,7 +4,7 @@
 // screens. No network, no assets: robots are inline SVG, charts are SVG.
 (function () {
   'use strict';
-  var Bots = window.BotArenaBots, Engine = window.BotArenaEngine;
+  var Bots = window.BotArenaBots, Engine = window.BotArenaEngine, Season = window.BotArenaSeason;
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var fmt = function (n) { return Number(n).toLocaleString('en-US'); };
@@ -21,7 +21,7 @@
     screen: 'arena',
     duel: null, rows: [], step: 39, playing: false, timer: null,
     replay: null, replayRows: [], replayStep: 39,
-    league: null, bracket: null, compare: null
+    league: null, bracket: null, compare: null, season: null
   };
 
   // ---------------- robot portraits (inline SVG) ----------------
@@ -37,41 +37,86 @@
     bell: '<path d="M0 -13 a10 10 0 0 1 10 10 l2 7 h-24 l2 -7 a10 10 0 0 1 10 -10z" fill="#fff"/><circle cy="9" r="3.4" fill="#fff"/>',
     scale: '<path d="M0 -13 v22 M-12 -7 h24 M-12 -7 l-6 11 h12 Z M12 -7 l-6 11 h12 Z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>',
     mask: '<path d="M-14 -6 q14 -8 28 0 q-2 14 -14 14 q-12 0 -14 -14z" fill="#fff"/><circle cx="-6" cy="-1" r="2.6" fill="#333"/><circle cx="6" cy="-1" r="2.6" fill="#333"/>',
-    mirror: '<ellipse rx="9" ry="13" fill="#fff"/><ellipse rx="5" ry="9" fill="#9be7ff"/>'
+    mirror: '<ellipse rx="9" ry="13" fill="#fff"/><ellipse rx="5" ry="9" fill="#9be7ff"/>',
+    orbit: '<circle r="5" fill="#fff"/><ellipse rx="14" ry="6" fill="none" stroke="#fff" stroke-width="2.6" transform="rotate(-24)"/><circle cx="12" cy="-7" r="3" fill="#fff"/>',
+    flame: '<path d="M0 -15 q9 9 6 17 q-2 8 -6 11 q-5 -3 -7 -10 q-2 -9 7 -18z" fill="#fff"/><path d="M0 -4 q5 6 2 11 q-2 4 -2 4 q-4 -5 0 -15z" fill="#fb923c"/>',
+    snow: '<g stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M0 -14 v28 M-12 -7 l24 14 M12 -7 l-24 14"/><path d="M0 -14 l-5 6 M0 -14 l5 6 M0 14 l-5 -6 M0 14 l5 -6"/></g>',
+    anchor: '<circle cy="-10" r="4.5" fill="none" stroke="#fff" stroke-width="3"/><path d="M0 -6 v19 M-9 2 h18 M-13 6 q1 9 13 9 q12 0 13 -9 M-13 6 l-2 -6 M-13 6 l6 -1 M13 6 l2 -6 M13 6 l-6 -1" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>'
   };
   function robotSVG(bot, uid) {
     var c1 = bot.color, c2 = bot.color2, r = bot.robot || { antenna: 'spike', eyes: 'visor', emblem: 'bolt' };
-    var gid = 'g' + uid + bot.id;
+    var gid = 'g' + uid + bot.id, did = 'd' + uid + bot.id, lid = 'l' + uid + bot.id;
     var antenna = '';
-    if (r.antenna === 'spike') antenna = '<path d="M100 26 L108 2 L116 26 Z" fill="' + c1 + '"/><circle cx="108" cy="4" r="5" fill="#fff"/>';
-    if (r.antenna === 'halo') antenna = '<ellipse cx="108" cy="10" rx="30" ry="8" fill="none" stroke="' + c1 + '" stroke-width="5"/>';
-    if (r.antenna === 'dish') antenna = '<path d="M84 18 a26 26 0 0 1 48 0 l-24 10 Z" fill="' + c1 + '"/><line x1="108" y1="26" x2="108" y2="38" stroke="' + c1 + '" stroke-width="5"/>';
-    if (r.antenna === 'ears') antenna = '<circle cx="58" cy="52" r="13" fill="' + c2 + '"/><circle cx="158" cy="52" r="13" fill="' + c2 + '"/><circle cx="58" cy="52" r="6" fill="' + c1 + '"/><circle cx="158" cy="52" r="6" fill="' + c1 + '"/>';
+    if (r.antenna === 'spike') antenna = '<path d="M112 30 L120 0 L128 30 Z" fill="' + c1 + '" stroke="#ffffff66"/><circle cx="120" cy="3" r="6" fill="#fff"/><circle cx="120" cy="3" r="11" fill="' + c1 + '" opacity=".35"/>';
+    if (r.antenna === 'halo') antenna = '<ellipse cx="120" cy="12" rx="36" ry="9" fill="none" stroke="' + c1 + '" stroke-width="6"/><ellipse cx="120" cy="12" rx="36" ry="9" fill="none" stroke="#ffffff88" stroke-width="2"/>';
+    if (r.antenna === 'dish') antenna = '<path d="M88 20 a34 34 0 0 1 64 0 l-32 13 Z" fill="' + c1 + '" stroke="#ffffff66"/><path d="M96 17 a26 26 0 0 1 48 0 l-24 9 Z" fill="#ffffff55"/><line x1="120" y1="30" x2="120" y2="44" stroke="' + c1 + '" stroke-width="6"/>';
+    if (r.antenna === 'ears') antenna = '<circle cx="58" cy="60" r="17" fill="url(#' + did + ')" stroke="' + c1 + '" stroke-width="3"/><circle cx="182" cy="60" r="17" fill="url(#' + did + ')" stroke="' + c1 + '" stroke-width="3"/><circle cx="58" cy="60" r="7" fill="' + c1 + '"/><circle cx="182" cy="60" r="7" fill="' + c1 + '"/>';
     var eyes = '';
-    if (r.eyes === 'visor') eyes = '<rect x="72" y="58" width="72" height="20" rx="10" fill="#0b1026"/><rect x="80" y="64" width="56" height="7" rx="3.5" fill="' + c1 + '"/>';
-    if (r.eyes === 'twin') eyes = '<circle cx="88" cy="67" r="10" fill="#0b1026"/><circle cx="128" cy="67" r="10" fill="#0b1026"/><circle cx="88" cy="67" r="4.6" fill="' + c1 + '"/><circle cx="128" cy="67" r="4.6" fill="' + c1 + '"/>';
-    if (r.eyes === 'cyclops') eyes = '<circle cx="108" cy="67" r="17" fill="#0b1026"/><circle cx="108" cy="67" r="8" fill="' + c1 + '"/><circle cx="111" cy="64" r="2.6" fill="#fff"/>';
-    if (r.eyes === 'shades') eyes = '<path d="M66 56 h84 l-6 22 h-30 l-6 -9 -6 9 h-30 Z" fill="#0b1026"/><rect x="74" y="61" width="24" height="5" rx="2.5" fill="' + c1 + '" opacity=".85"/><rect x="118" y="61" width="24" height="5" rx="2.5" fill="' + c1 + '" opacity=".85"/>';
-    return '<svg class="robot" viewBox="0 0 216 248" role="img" aria-label="' + esc(bot.name) + '">' +
-      '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs>' +
+    if (r.eyes === 'visor') eyes = '<rect x="78" y="62" width="84" height="24" rx="12" fill="#05081a"/><rect x="86" y="69" width="68" height="9" rx="4.5" fill="' + c1 + '"/><rect x="86" y="69" width="68" height="4" rx="2" fill="#ffffffaa"/>';
+    if (r.eyes === 'twin') eyes = '<circle cx="97" cy="74" r="13" fill="#05081a"/><circle cx="143" cy="74" r="13" fill="#05081a"/><circle cx="97" cy="74" r="6" fill="' + c1 + '"/><circle cx="143" cy="74" r="6" fill="' + c1 + '"/><circle cx="99" cy="71" r="2" fill="#fff"/><circle cx="145" cy="71" r="2" fill="#fff"/>';
+    if (r.eyes === 'cyclops') eyes = '<circle cx="120" cy="74" r="21" fill="#05081a"/><circle cx="120" cy="74" r="11" fill="' + c1 + '"/><circle cx="124" cy="70" r="3.4" fill="#fff"/><circle cx="120" cy="74" r="17" fill="none" stroke="' + c1 + '" stroke-width="2" opacity=".6"/>';
+    if (r.eyes === 'shades') eyes = '<path d="M70 60 h100 l-7 27 h-35 l-8 -11 -8 11 h-35 Z" fill="#05081a"/><rect x="79" y="66" width="29" height="6" rx="3" fill="' + c1 + '"/><rect x="132" y="66" width="29" height="6" rx="3" fill="' + c1 + '"/>';
+    return '<svg class="robot" viewBox="0 0 240 272" role="img" aria-label="' + esc(bot.name) + '">' +
+      '<defs>' +
+      '<linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="#ffffff" stop-opacity=".28"/><stop offset=".1" stop-color="' + c1 + '"/><stop offset=".62" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient>' +
+      '<linearGradient id="' + did + '" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="#3b4a9e"/><stop offset=".5" stop-color="#141c48"/><stop offset="1" stop-color="#05081a"/></linearGradient>' +
+      '<radialGradient id="' + lid + '" cx=".5" cy=".5" r=".5">' +
+      '<stop offset="0" stop-color="' + c1 + '" stop-opacity=".55"/><stop offset="1" stop-color="' + c1 + '" stop-opacity="0"/></radialGradient>' +
+      '</defs>' +
+      '<ellipse cx="120" cy="140" rx="112" ry="128" fill="url(#' + lid + ')"/>' +
+      '<ellipse cx="120" cy="262" rx="86" ry="10" fill="#000" opacity=".55"/>' +
+      '<ellipse cx="120" cy="260" rx="62" ry="7" fill="' + c1 + '" opacity=".28"/>' +
       antenna +
-      // arms
-      '<path d="M52 128 q-34 16 -30 58 l20 6 q2 -34 22 -46 Z" fill="' + c2 + '"/>' +
-      '<path d="M164 128 q34 16 30 58 l-20 6 q-2 -34 -22 -46 Z" fill="' + c2 + '"/>' +
-      '<circle cx="32" cy="196" r="13" fill="url(#' + gid + ')"/><circle cx="184" cy="196" r="13" fill="url(#' + gid + ')"/>' +
-      // legs + boots
-      '<rect x="76" y="198" width="22" height="30" rx="7" fill="' + c2 + '"/><rect x="118" y="198" width="22" height="30" rx="7" fill="' + c2 + '"/>' +
-      '<rect x="66" y="226" width="38" height="14" rx="6" fill="#141c48"/><rect x="112" y="226" width="38" height="14" rx="6" fill="#141c48"/>' +
-      // torso
-      '<path d="M56 112 q52 -18 104 0 l8 74 q-60 16 -120 0 Z" fill="url(#' + gid + ')" stroke="#ffffff44" stroke-width="1.5"/>' +
-      '<rect x="82" y="128" width="52" height="46" rx="10" fill="#0b1026" opacity=".88"/>' +
-      '<g transform="translate(108,151)">' + (EMBLEMS[r.emblem] || EMBLEMS.bolt) + '</g>' +
-      // head
-      '<rect x="60" y="34" width="96" height="72" rx="20" fill="url(#' + gid + ')" stroke="#ffffff55" stroke-width="1.5"/>' +
-      '<rect x="68" y="44" width="80" height="52" rx="14" fill="#131b45" opacity=".55"/>' + eyes +
-      '<rect x="92" y="88" width="32" height="6" rx="3" fill="#0b1026" opacity=".8"/>' +
-      '<rect x="98" y="104" width="20" height="12" fill="' + c2 + '"/>' +
+      // backpack thrusters peeking behind the shoulders
+      '<rect x="34" y="104" width="24" height="74" rx="10" fill="url(#' + did + ')" stroke="' + c1 + '" stroke-width="2"/>' +
+      '<rect x="182" y="104" width="24" height="74" rx="10" fill="url(#' + did + ')" stroke="' + c1 + '" stroke-width="2"/>' +
+      '<path d="M40 178 l6 22 l6 -22 Z" fill="' + c1 + '" opacity=".85"/><path d="M188 178 l6 22 l6 -22 Z" fill="' + c1 + '" opacity=".85"/>' +
+      // arms: upper arm, elbow disc, forearm armor, three-prong claw
+      '<path d="M62 132 L30 178 L52 192 L76 152 Z" fill="url(#' + did + ')" stroke="#ffffff33"/>' +
+      '<path d="M178 132 L210 178 L188 192 L164 152 Z" fill="url(#' + did + ')" stroke="#ffffff33"/>' +
+      '<circle cx="42" cy="186" r="13" fill="url(#' + gid + ')" stroke="#ffffff55"/><circle cx="198" cy="186" r="13" fill="url(#' + gid + ')" stroke="#ffffff55"/>' +
+      '<path d="M34 196 L18 232 L40 240 L52 208 Z" fill="url(#' + gid + ')" stroke="#ffffff44"/>' +
+      '<path d="M206 196 L222 232 L200 240 L188 208 Z" fill="url(#' + gid + ')" stroke="#ffffff44"/>' +
+      '<path d="M20 238 l-8 18 M30 242 l-2 19 M40 240 l5 18" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round"/>' +
+      '<path d="M220 238 l8 18 M210 242 l2 19 M200 240 l-5 18" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round"/>' +
+      // legs: thigh, knee disc, shin armor, wide boots
+      '<path d="M82 204 L76 236 L104 236 L106 204 Z" fill="url(#' + did + ')"/>' +
+      '<path d="M158 204 L164 236 L136 236 L134 204 Z" fill="url(#' + did + ')"/>' +
+      '<circle cx="91" cy="224" r="10" fill="url(#' + gid + ')" stroke="#ffffff55"/><circle cx="149" cy="224" r="10" fill="url(#' + gid + ')" stroke="#ffffff55"/>' +
+      '<path d="M74 234 h34 l4 24 h-42 Z" fill="url(#' + gid + ')" stroke="#ffffff44"/>' +
+      '<path d="M166 234 h-34 l-4 24 h42 Z" fill="url(#' + gid + ')" stroke="#ffffff44"/>' +
+      '<rect x="62" y="256" width="56" height="13" rx="6" fill="#0a1030" stroke="' + c1 + '" stroke-width="2"/>' +
+      '<rect x="122" y="256" width="56" height="13" rx="6" fill="#0a1030" stroke="' + c1 + '" stroke-width="2"/>' +
+      // torso: tapered chest plate with side shading, core ring, vents, belt
+      '<path d="M56 118 q64 -22 128 0 l10 82 q-74 20 -148 0 Z" fill="url(#' + gid + ')" stroke="#ffffff66" stroke-width="2"/>' +
+      '<path d="M120 104 q32 -8 64 14 l10 82 q-37 10 -74 8 Z" fill="#000" opacity=".14"/>' +
+      '<path d="M64 124 q56 -18 112 0" fill="none" stroke="#ffffff88" stroke-width="3"/>' +
+      '<path d="M60 168 h120 M64 192 h112" stroke="#00000044" stroke-width="3"/>' +
+      '<rect x="84" y="128" width="72" height="58" rx="14" fill="#05081a" opacity=".92" stroke="#ffffff33"/>' +
+      '<circle cx="120" cy="157" r="25" fill="none" stroke="' + c1 + '" stroke-width="3" opacity=".9"/>' +
+      '<circle cx="120" cy="157" r="25" fill="' + c1 + '" opacity=".16"/>' +
+      '<g transform="translate(120,157) scale(1.25)">' + (EMBLEMS[r.emblem] || EMBLEMS.bolt) + '</g>' +
+      '<g fill="#05081a" opacity=".75"><rect x="66" y="140" width="12" height="4" rx="2"/><rect x="66" y="150" width="12" height="4" rx="2"/><rect x="66" y="160" width="12" height="4" rx="2"/>' +
+      '<rect x="162" y="140" width="12" height="4" rx="2"/><rect x="162" y="150" width="12" height="4" rx="2"/><rect x="162" y="160" width="12" height="4" rx="2"/></g>' +
+      '<rect x="70" y="196" width="100" height="14" rx="6" fill="#0a1030" stroke="#ffffff33"/>' +
+      '<g fill="' + c1 + '"><circle cx="86" cy="203" r="3.4"/><circle cx="103" cy="203" r="3.4"/><circle cx="120" cy="203" r="4.2" fill="#ffd23f"/><circle cx="137" cy="203" r="3.4"/><circle cx="154" cy="203" r="3.4"/></g>' +
+      // shoulder pauldrons with hazard stripes
+      '<path d="M34 128 q4 -34 40 -36 l8 34 q-26 12 -48 2 Z" fill="url(#' + gid + ')" stroke="#ffffff66" stroke-width="2"/>' +
+      '<path d="M206 128 q-4 -34 -40 -36 l-8 34 q26 12 48 2 Z" fill="url(#' + gid + ')" stroke="#ffffff66" stroke-width="2"/>' +
+      '<path d="M42 112 l30 -8 M46 122 l30 -8" stroke="#0a1030" stroke-width="5" opacity=".55"/>' +
+      '<path d="M198 112 l-30 -8 M194 122 l-30 -8" stroke="#0a1030" stroke-width="5" opacity=".55"/>' +
+      '<circle cx="56" cy="104" r="5" fill="#fff" opacity=".9"/><circle cx="184" cy="104" r="5" fill="#fff" opacity=".9"/>' +
+      // neck + head: helmet dome, faceplate, cheek guards, chin grille
+      '<rect x="106" y="104" width="28" height="16" fill="url(#' + did + ')"/>' +
+      '<path d="M64 108 v-38 q0 -34 56 -34 q56 0 56 34 v38 q-56 14 -112 0 Z" fill="url(#' + gid + ')" stroke="#ffffff66" stroke-width="2"/>' +
+      '<path d="M120 36 q56 0 56 34 v38 q-28 7 -56 7 Z" fill="#000" opacity=".12"/>' +
+      '<path d="M74 52 q10 -12 34 -14" fill="none" stroke="#ffffffcc" stroke-width="5" stroke-linecap="round"/>' +
+      '<rect x="74" y="52" width="92" height="48" rx="16" fill="#0d1642" opacity=".82" stroke="#ffffff2e"/>' + eyes +
+      '<path d="M64 84 l14 4 v20 l-14 -4 Z" fill="' + c2 + '"/><path d="M176 84 l-14 4 v20 l14 -4 Z" fill="' + c2 + '"/>' +
+      '<g fill="#05081a" opacity=".85"><rect x="104" y="94" width="5" height="10" rx="2"/><rect x="114" y="94" width="5" height="10" rx="2"/><rect x="124" y="94" width="5" height="10" rx="2"/><rect x="134" y="94" width="5" height="10" rx="2"/></g>' +
+      '<circle cx="72" cy="46" r="3" fill="#ffffffaa"/><circle cx="168" cy="46" r="3" fill="#ffffffaa"/>' +
       '</svg>';
   }
 
@@ -86,15 +131,14 @@
 
   // ---------------- census strip + ticker ----------------
   function renderStrip() {
-    var c = Engine.census();
+    var c = Season.census();
     $('strip').innerHTML =
-      '<span><b>' + c.bots + '</b> BOTS</span><span class="sep">◆</span>' +
-      '<span><b>' + c.leagueDuels + '</b> LEAGUE DUELS</span><span class="sep">◆</span>' +
-      '<span><b>' + fmt(c.leagueOrders) + '</b> LEAGUE ORDERS</span><span class="sep">◆</span>' +
-      '<span><b>' + c.ordersPerDuel + '</b> ORDERS × <b>2</b> LEGS</span><span class="sep">◆</span>' +
-      '<span><b>' + c.capacity + '</b> CAPACITY</span><span class="sep">◆</span>' +
-      '<span><b>' + c.screens + '</b> SCREENS</span><span class="sep">◆</span>' +
-      '<span>HASH-VERIFIED REPLAY</span>';
+      '<span><b>' + c.bots + '</b> BOTS</span><span class="sep">•</span>' +
+      '<span><b>' + c.leagueDuels + '</b> LEAGUE DUELS</span><span class="sep">•</span>' +
+      '<span><b>' + fmt(c.leagueOrders) + '</b> ORDERS</span><span class="sep">•</span>' +
+      '<span><b>' + c.circuits + '</b> CIRCUITS</span><span class="sep">•</span>' +
+      '<span><b>16</b>-BOT PLAYOFF</span><span class="sep">•</span>' +
+      '<span>HASH REPLAY</span>';
   }
   function ticker(lines) {
     $('ticker-text').innerHTML = lines.join(' &nbsp;◆&nbsp; ');
@@ -111,12 +155,14 @@
   }
   function bidCard(bidInfo, won, label) {
     if (bidInfo.bid == null) {
-      return '<div class="bid-card pass"><div class="bid-label">' + label + '</div>' +
-        '<div class="bid-value">PASS</div><div class="bid-note">' + esc(bidInfo.reason) + '</div></div>';
+      return '<div class="bid-card pass"><div class="bid-text"><div class="bid-label">' + label + '</div>' +
+        '<div class="bid-note">' + esc(bidInfo.reason) + '</div></div>' +
+        '<div class="bid-value">PASS</div></div>';
     }
     var note = bidInfo.valid ? (won ? '★ WINS THE ORDER' : 'valid, but beaten') : 'invalid: ' + bidInfo.reason;
-    return '<div class="bid-card' + (won ? ' win' : '') + '"><div class="bid-label">' + label + '</div>' +
-      '<div class="bid-value">' + bidInfo.bid + '</div><div class="bid-note">' + esc(note) + '</div></div>';
+    return '<div class="bid-card' + (won ? ' win' : '') + '"><div class="bid-text"><div class="bid-label">' + label + '</div>' +
+      '<div class="bid-note">' + esc(note) + '</div></div>' +
+      '<div class="bid-value">' + bidInfo.bid + '</div></div>';
   }
   function fighterHTML(bot, row, side) {
     var won = row.winnerBot === bot.id;
@@ -125,14 +171,14 @@
     var cap = side === 'A' ? row.capA : row.capB;
     var seat = side === 'A' ? row.seatOfA : (row.seatOfA === 'A' ? 'B' : 'A');
     return '<div class="crown">' + (won ? '👑' : '') + '</div>' + robotSVG(bot, 'arena' + side) +
-      '<div class="fighter-name" style="color:' + bot.color + '">' + esc(bot.name) + '</div>' +
+      '<div class="nameplate"><div class="fighter-name" style="color:' + bot.color + '">' + esc(bot.name) + '</div>' +
       '<div class="fighter-title">' + esc(bot.title.toUpperCase()) + ' · SEAT ' + seat + (seat === 'A' ? ' (TIE PRIORITY)' : '') + '</div>' +
-      gauge(cap, bot.color) +
-      '<div class="cap-line">CAPACITY <b>' + cap + '</b> / 24</div>' +
-      bidCard(bid, won, 'SEALED BID — ' + bot.name);
+      '<div class="cap-row">' + gauge(cap, bot.color) +
+      '<div class="cap-line">CAP <b>' + cap + '</b>/24</div></div></div>' +
+      bidCard(bid, won, 'SEALED BID');
   }
   function momentumSVG(rows, step, botA, botB) {
-    var W = 560, H = 86, pad = 8;
+    var W = 560, H = 64, pad = 8;
     var max = 10;
     rows.forEach(function (r) { max = Math.max(max, r.runA, r.runB); });
     function pts(key) {
@@ -154,7 +200,7 @@
       '</svg>';
   }
   function capacitySVG(rows, step, botA, botB) {
-    var W = 560, H = 36, pad = 8;
+    var W = 560, H = 30, pad = 8;
     function pts(key) {
       var start = (pad) + ',' + (H - 8 - 24 / 24 * (H - 16));
       return start + ' ' + rows.map(function (r, i) {
@@ -164,7 +210,7 @@
     return '<svg viewBox="0 0 ' + W + ' ' + H + '">' +
       '<polyline points="' + pts('capA') + '" fill="none" stroke="' + botA.color + '" stroke-width="2.4"/>' +
       '<polyline points="' + pts('capB') + '" fill="none" stroke="' + botB.color + '" stroke-width="2.4"/>' +
-      '<text x="' + pad + '" y="11" fill="#9fb0e8" font-size="10" font-weight="700">CAPACITY CURVES (RESETS TO 24 IN LEG 2)</text></svg>';
+      '<text x="' + (W - pad) + '" y="11" fill="#9fb0e8" font-size="10" font-weight="700" text-anchor="end">CAPACITY CURVES (RESETS TO 24 IN LEG 2)</text></svg>';
   }
   function commentary(row, botA, botB, log) {
     log = log || state.duel;
@@ -195,8 +241,8 @@
         '<div class="bug-score">' + row.runB + '</div></div>';
 
     var fa = $('fighter-a'), fb = $('fighter-b');
-    fa.className = 'fighter' + (row.winnerBot === botA.id ? ' winner' : row.winnerBot ? ' loser' : '');
-    fb.className = 'fighter' + (row.winnerBot === botB.id ? ' winner' : row.winnerBot ? ' loser' : '');
+    fa.className = 'fighter left' + (row.winnerBot === botA.id ? ' winner' : row.winnerBot ? ' loser' : '');
+    fb.className = 'fighter right' + (row.winnerBot === botB.id ? ' winner' : row.winnerBot ? ' loser' : '');
     fa.innerHTML = fighterHTML(botA, row, 'A');
     fb.innerHTML = fighterHTML(botB, row, 'B');
 
@@ -206,8 +252,9 @@
       ? '★ ' + esc(botById(row.winnerBot).name) + ' +' + row.profit + ' PTS'
       : '— NO WINNER —';
     $('order-card').innerHTML =
+      '<div class="vs-badge" aria-hidden="true">VS</div>' +
       '<div class="oc-label">DELIVERY ORDER #' + (row.index + 1) + ' · LEG ' + row.leg + '</div>' +
-      '<div class="oc-size">' + crates + '</div>' +
+      '<div class="oc-conveyor"><span class="oc-size">' + crates + '</span></div>' +
       '<div class="oc-grid">' +
         '<div class="oc-cell"><div class="k">SIZE</div><div class="v">' + row.size + '</div></div>' +
         '<div class="oc-cell"><div class="k">CEILING</div><div class="v gold">' + row.ceiling + '</div></div>' +
@@ -230,9 +277,9 @@
       : 'Step ' + (state.step + 1) + ' of 60 · leg ' + row.leg + ', order ' + (row.index + 1) +
         ' · duel totals so far <b>' + row.runA + '–' + row.runB + '</b> (final ' + log.totals.A + '–' + log.totals.B + ')';
 
-    var from = Math.max(0, Math.min(state.step - 2, 54));
+    var from = Math.max(0, Math.min(state.step - 1, 56));
     var logHtml = '';
-    for (var k = from; k < Math.min(60, from + 6); k++) {
+    for (var k = from; k < Math.min(60, from + 4); k++) {
       var r = state.rows[k];
       logHtml += '<div class="row-log' + (k === state.step ? ' now' : '') + '">' +
         '<span class="mono">L' + r.leg + ' #' + (r.index + 1) + ' · ' + r.size + 'u ≤' + r.ceiling + '</span>' +
@@ -315,6 +362,18 @@
         '<div class="oc-cell"><div class="k">' + esc(botA.name) + ' CAPACITY</div><div class="v">' + row.capA + '/24</div></div>' +
         '<div class="oc-cell"><div class="k">' + esc(botB.name) + ' CAPACITY</div><div class="v">' + row.capB + '/24</div></div>' +
       '</div>' +
+      (function () {
+        var an = Season.analyze(log);
+        return '<div class="panel-title" style="margin-top:14px">REPLAY ANALYTICS — FULL 60 ORDERS</div>' +
+          '<div class="why-facts">' +
+          '<div class="oc-cell"><div class="k">TURNING POINT</div><div class="v gold">L' + an.turning.leg + ' #' + (an.turning.index + 1) + '</div></div>' +
+          '<div class="oc-cell"><div class="k">BIGGEST SWING</div><div class="v">' + an.swing + ' PTS</div></div>' +
+          '<div class="oc-cell"><div class="k">' + esc(botA.name) + ' EFFICIENCY</div><div class="v green">' + an.a.efficiency.toFixed(2) + '/U</div></div>' +
+          '<div class="oc-cell"><div class="k">' + esc(botB.name) + ' EFFICIENCY</div><div class="v green">' + an.b.efficiency.toFixed(2) + '/U</div></div>' +
+          '<div class="oc-cell"><div class="k">DEAD HEATS</div><div class="v">' + an.deadHeats + '</div></div>' +
+          '<div class="oc-cell"><div class="k">UNCLAIMED</div><div class="v">' + an.unclaimed + '</div></div>' +
+          '</div>';
+      })() +
       '<p style="margin-top:12px" class="status-line">Determinism check: re-opening seed <b>' + esc(log.seed) +
       '</b> with these bots always rebuilds this exact log — hash <b>' + log.hash + '</b>.</p>';
 
@@ -345,14 +404,83 @@
   function runLeague(seed) {
     state.league = Engine.runLeague(seed);
     state.bracket = Engine.runBracket(seed, state.league.rows);
+    state.season = {
+      seed: String(seed),
+      circuits: Season.runCircuits(seed, state.league.rows),
+      divisions: Season.divisions(state.league.rows),
+      playoff: Season.runPlayoff(seed, state.league.rows),
+      elo: Season.eloRatings(state.league),
+      awards: Season.awards(state.league)
+    };
     renderLeague();
+    renderSeason();
+  }
+  function matchCard(m) {
+    function line(bot, score, isWin) {
+      return '<div class="m-line' + (isWin ? ' win' : '') + '"><span style="color:' + bot.color + '">' +
+        esc(bot.name) + '</span><span>' + score + '</span></div>';
+    }
+    return '<div class="match"><div class="m-round">' + m.round +
+      (m.draw ? ' · DRAW, HIGHER SEED ADVANCES' : '') + ' · #' + m.hash.slice(0, 6) + '</div>' +
+      line(m.a, m.totals.A, m.winner.id === m.a.id) +
+      line(m.b, m.totals.B, m.winner.id === m.b.id) + '</div>';
+  }
+  function renderSeason() {
+    if (!state.season || !$('season-stats')) return;
+    var sn = state.season, c = Season.census();
+    $('season-stats').innerHTML =
+      '<div class="stat-card"><div class="v">' + c.bots + '</div><div class="k">BOTS</div></div>' +
+      '<div class="stat-card"><div class="v">' + c.leagueDuels + '</div><div class="k">LEAGUE DUELS</div></div>' +
+      '<div class="stat-card"><div class="v">' + fmt(c.leagueOrders) + '</div><div class="k">LEAGUE ORDERS</div></div>' +
+      '<div class="stat-card"><div class="v">' + c.circuitDuels + '</div><div class="k">CIRCUIT DUELS · 6 ARENAS</div></div>' +
+      '<div class="stat-card"><div class="v">' + esc(sn.playoff.champion.name) + '</div><div class="k">PLAYOFF CHAMPION · 16 BOTS · 15 MATCHES</div></div>';
+    $('circuits-wrap').innerHTML = '<div class="panel-title">SIX ARENA CIRCUITS — SEEDED 8-BOT POOLS · 28 DUELS EACH</div>' +
+      '<div class="circuit-grid">' + sn.circuits.map(function (res) {
+        var top = res.rows.slice(0, 4).map(function (r) {
+          return '<div class="circuit-row"><span>' + r.rank + '</span>' +
+            '<b style="color:' + r.bot.color + '">' + esc(r.bot.name) + '</b>' +
+            '<span>' + r.points + ' pts</span></div>';
+        }).join('');
+        return '<div class="circuit-card" style="border-top:4px solid ' + res.circuit.color + '">' +
+          '<h3 style="color:' + res.circuit.color + '">' + esc(res.circuit.name) + '</h3>' +
+          '<div class="circuit-tag">' + esc(res.circuit.tag.toUpperCase()) + '</div>' +
+          '<p>' + esc(res.circuit.blurb) + '</p>' + top +
+          '<div class="circuit-champ">👑 ' + esc(res.champion.name) + '</div></div>';
+      }).join('') + '</div>';
+    $('divisions-wrap').innerHTML = '<div class="panel-title">FOUR DIVISIONS — SNAKE-DRAFTED FROM LEAGUE RANK</div>' +
+      sn.divisions.map(function (d) {
+        return '<div class="division"><h4 style="color:' + d.color + '">' + esc(d.name) + '</h4>' +
+          d.rows.map(function (r) {
+            return '<div class="division-row"><span>#' + r.rank + '</span>' +
+              '<b style="color:' + r.bot.color + '">' + esc(r.bot.name) + '</b>' +
+              '<span>' + r.points + ' pts</span></div>';
+          }).join('') + '</div>';
+      }).join('');
+    $('elo-wrap').innerHTML = '<div class="panel-title">ELO RATINGS — WALKED THROUGH ALL ' + c.leagueDuels + ' FIXTURES</div>' +
+      sn.elo.slice(0, 10).map(function (e, i) {
+        return '<div class="elo-row"><span>' + (i + 1) + '</span>' +
+          '<b style="color:' + e.bot.color + '">' + esc(e.bot.name) + '</b>' +
+          '<span class="elo-num">' + e.rating + '</span></div>';
+      }).join('');
+    $('playoff-wrap').innerHTML = '<div class="panel-title">CHAMPIONSHIP PLAYOFF — TOP 16 SEEDS · 15 MATCHES</div>' +
+      '<div class="bracket-round r16">' + sn.playoff.r16.map(matchCard).join('') + '</div>' +
+      '<div class="bracket-round">' + sn.playoff.qf.map(matchCard).join('') + '</div>' +
+      '<div class="bracket-round sf">' + sn.playoff.sf.map(matchCard).join('') + '</div>' +
+      '<div class="bracket-round f">' + matchCard(sn.playoff.final) + '</div>' +
+      '<div class="champion">👑 ' + esc(sn.playoff.champion.name) + ' — season champion</div>';
+    $('awards-wrap').innerHTML = '<div class="panel-title">SEASON AWARDS — COMPUTED, NOT VOTED</div>' +
+      sn.awards.map(function (a) {
+        return '<div class="award-row"><span class="award-name">' + esc(a.name) + '</span>' +
+          '<b style="color:' + a.bot.bot.color + '">' + esc(a.bot.bot.name) + '</b>' +
+          '<span>' + esc(a.detail) + '</span></div>';
+      }).join('');
   }
   function renderLeague() {
     var lg = state.league, c = Engine.census();
     var champ = lg.rows[0];
     $('league-stats').innerHTML =
       '<div class="stat-card"><div class="v">' + c.bots + '</div><div class="k">BOTS</div></div>' +
-      '<div class="stat-card"><div class="v">' + lg.duels + '</div><div class="k">DUELS (66 PAIRS × 2 SEATS)</div></div>' +
+      '<div class="stat-card"><div class="v">' + lg.duels + '</div><div class="k">DUELS (' + c.pairings + ' PAIRS × 2 SEATS)</div></div>' +
       '<div class="stat-card"><div class="v">' + fmt(lg.orders) + '</div><div class="k">ORDERS PLAYED</div></div>' +
       '<div class="stat-card"><div class="v">' + esc(champ.bot.name) + '</div><div class="k">LEAGUE CHAMPION · ' + champ.points + ' PTS</div></div>' +
       '<div class="stat-card"><div class="v">' + esc(state.bracket.champion.name) + '</div><div class="k">KNOCKOUT CHAMPION</div></div>';
@@ -402,7 +530,7 @@
 
   // ---------------- version lab ----------------
   function runCompare(xId, yId, baseSeed) {
-    var opponents = [botById('marge'), botById('vex'), botById('vault')];
+    var opponents = [botById('night'), botById('vault'), botById('viper')];
     var seeds = [baseSeed, String(Number(baseSeed) + 101 || 202), String(Number(baseSeed) + 202 || 303)];
     state.compare = Engine.compareVersions(botById(xId), botById(yId), opponents, seeds);
     renderCompare();
@@ -530,6 +658,7 @@
     if (name === 'arena') renderArena();
     if (name === 'replay') renderReplay();
     if (name === 'league') renderLeague();
+    if (name === 'season') renderSeason();
     if (name === 'compare') renderCompare();
   }
 
@@ -537,13 +666,13 @@
   function init() {
     renderStrip();
     refreshSelects();
-    $('sel-a').value = 'taktik'; $('sel-b').value = 'marge';
-    $('rp-a').value = 'taktik'; $('rp-b').value = 'marge';
-    $('cmp-x').value = 'sprint'; $('cmp-y').value = 'taktik';
-    newDuel('taktik', 'marge', '777', 39);
-    openReplay('taktik', 'marge', '777', 39);
+    $('sel-a').value = 'vault'; $('sel-b').value = 'oracle';
+    $('rp-a').value = 'vault'; $('rp-b').value = 'oracle';
+    $('cmp-x').value = 'taktik'; $('cmp-y').value = 'oracle';
+    newDuel('vault', 'oracle', '116', 39);
+    openReplay('vault', 'oracle', '116', 39);
     runLeague('20261222');
-    runCompare('sprint', 'taktik', '101');
+    runCompare('taktik', 'oracle', '101');
     renderBots();
     renderDev();
 
@@ -566,6 +695,7 @@
     $('rp-scrub').addEventListener('input', function () { state.replayStep = Number($('rp-scrub').value); renderReplay(); });
 
     $('lg-run').addEventListener('click', function () { runLeague($('lg-seed').value || '20261222'); });
+    $('sn-run').addEventListener('click', function () { runLeague($('sn-seed').value || '20261222'); });
     $('cmp-run').addEventListener('click', function () { runCompare($('cmp-x').value, $('cmp-y').value, $('cmp-seed').value || '101'); });
 
     $('dev-export').addEventListener('click', function () {
@@ -619,20 +749,20 @@
     // Staged screenshots: ?shot=1..4 renders real states of the real app.
     var shot = new URLSearchParams(location.search).get('shot');
     if (shot) document.body.classList.add('shot');
-    if (shot === '1') { showScreen('arena'); newDuel('taktik', 'marge', '777', 39); }
-    if (shot === '2') { openReplay('marge', 'janus', '12345', 43); showScreen('replay'); }
-    if (shot === '3') { runLeague('20261222'); showScreen('league'); }
-    if (shot === '4') { runCompare('sprint', 'taktik', '101'); showScreen('compare'); }
+    if (shot === '1') { showScreen('arena'); newDuel('vault', 'oracle', '116', 39); }
+    if (shot === '2') { openReplay('marge', 'oracle', '12345', 43); showScreen('replay'); }
+    if (shot === '3') { runLeague('20261222'); showScreen('season'); }
+    if (shot === '4') { runLeague('20261222'); showScreen('league'); }
   }
 
   // Test / automation surface: the same functions the UI drives.
   window.__botarena = {
-    census: Engine.census,
+    census: Season.census,
     bots: Bots.BOTS,
     runDuel: function (a, b, seed) { return Engine.runDuel(botById(a), botById(b), seed); },
     newDuel: newDuel, setStep: setStep, showScreen: showScreen,
     openReplay: openReplay, runLeague: runLeague, runCompare: runCompare,
-    state: state, engine: Engine
+    state: state, engine: Engine, season: Season
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
